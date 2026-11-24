@@ -2982,6 +2982,85 @@ html.light .book-para.is-active-verse .book-para-num {
   color: #7c4e00;
   background: rgba(124, 78, 0, 0.12);
 }
+/* "Continue the story" page at the end of the Sīrah (own page in the book). */
+.further-reading {
+  break-before: column;
+  break-inside: avoid;
+  margin: 0 0.5rem;
+  padding: 1rem 1rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-family: var(--sans-ui);
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+}
+.further-reading-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--serif-display);
+  font-size: 1.15rem;
+  color: var(--gold);
+  text-align: center;
+}
+.further-reading-intro {
+  margin: 0 0 0.8rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--dim);
+  text-align: center;
+}
+.further-books {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 0.8rem;
+}
+.further-book {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.further-book-cover {
+  width: 72px;
+  height: auto;
+  margin-bottom: 0.45rem;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px var(--shadow);
+}
+.further-book-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.84rem;
+  line-height: 1.3;
+  color: var(--fg);
+}
+.further-book-desc {
+  margin: 0 0 0.5rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--faint);
+}
+.further-book-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+}
+.further-book-links .btn {
+  padding: 5px 8px;
+  font-size: 0.78rem;
+  text-align: center;
+}
+.further-reading-more {
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.further-reading-more a {
+  color: var(--gold);
+}
 .book-note {
   margin: 0.4em 0 1em;
   font-family: var(--sans-ui);

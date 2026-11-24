@@ -916,6 +916,49 @@
 
   var BOOK_GAP = 32;
 
+  /* ---------- "Continue the story" page (end of the Sīrah audiobook) ----------
+     The retelling simplifies Rehatsek's Garden of Purity, so the last chapter
+     points readers to the full modern-English edition (same links as the
+     Support page). A quiet page in the book, never a pop-up or in the audio. */
+  var FURTHER_READING = [
+    {
+      cover: 'icons/books/book-garden-vol1.jpg',
+      title: 'Volume 1: The Dawn of Prophethood',
+      desc: 'From his ancestry to Badr and Uḥud.',
+      asin: 'B0HMLBZP9S'
+    },
+    {
+      cover: 'icons/books/book-garden-vol2.jpg',
+      title: 'Volume 2: The Madinan Years',
+      desc: 'From the Trench and Ḥudaybiyyah to the passing of the Prophet ﷺ.',
+      asin: 'B0HMP9ZH3Q'
+    }
+  ];
+  function buildFurtherReadingCard() {
+    var items = FURTHER_READING.map(function (b) {
+      return el('div', { class: 'further-book' }, [
+        el('img', { class: 'further-book-cover', src: b.cover, width: '72', height: '107', loading: 'lazy', alt: 'Cover of The Garden of Purity, ' + b.title.split(':')[0] }),
+        el('h4', { class: 'further-book-title', text: b.title }),
+        el('p', { class: 'further-book-desc', text: b.desc }),
+        el('div', { class: 'further-book-links' }, [
+          el('a', { class: 'btn', href: 'https://www.amazon.co.uk/dp/' + b.asin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'The Garden of Purity, ' + b.title + ', on Amazon UK', text: 'Amazon UK' }),
+          el('a', { class: 'btn ghost', href: 'https://www.amazon.com/dp/' + b.asin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'The Garden of Purity, ' + b.title + ', on Amazon US', text: 'Amazon US' })
+        ])
+      ]);
+    });
+    return el('aside', { class: 'further-reading', 'aria-label': 'Continue the story' }, [
+      el('h3', { class: 'further-reading-title', text: 'Continue the story' }),
+      el('p', {
+        class: 'further-reading-intro',
+        text: 'This audiobook retells Mīrkhwānd’s The Garden of Purity. Read the full account in modern English, with footnotes:'
+      }),
+      el('div', { class: 'further-books' }, items),
+      el('p', { class: 'further-reading-more' }, [
+        el('a', { href: 'support.html#books-card', text: 'More books from Munajaat Press' })
+      ])
+    ]);
+  }
+
   function buildBookReader(section, sectionIndex, totalSections, work) {
     var workUrl = '#/work/' + encodeURIComponent(work.id) + '/section/';
     var story = Array.isArray(section.story) ? section.story : [];
@@ -966,6 +1009,9 @@
       class: 'modern-layer-note book-note',
       text: 'Note: every “Modern simplification” simplifies the Victorian translation; it is not a new translation of the Arabic.'
     }));
+    if (work.id === 'al-sirah-al-nabawiyyah' && sectionIndex === totalSections - 1) {
+      storyNodes.push(buildFurtherReadingCard());
+    }
 
     // ---- Classical Arabic (right-to-left pages) ----
     var arabicNodes = [];
