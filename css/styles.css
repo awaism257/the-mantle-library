@@ -2854,7 +2854,7 @@ html.light .featured-badge {
 .book-en-flow {
   margin: 0;
   padding: 0.25rem 0.5rem;
-  font-family: Georgia, 'DejaVu Serif', serif;
+  font-family: 'Honorifics', Georgia, 'DejaVu Serif', serif;
   font-size: calc(1.05rem * var(--fs-en));
   line-height: 1.88;
   color: var(--vc-en);
@@ -2893,7 +2893,7 @@ html.light .verse-run.reciting {
   padding: 0 2px;
   margin: 0 1px 0 2px;
   color: var(--gold);
-  font-family: 'DejaVu Serif', Georgia, serif;
+  font-family: 'Honorifics', 'DejaVu Serif', Georgia, serif;
   font-size: 0.68em;
   vertical-align: super;
   line-height: 1;
