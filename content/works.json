@@ -7737,7 +7737,80 @@
               "en": "among the noblest of Ghassān, of a stock whose dug wells baffle the beak."
             }
           ],
-          "note": "After reciting the ode, Kaʿb was told the Prophet ﷺ wished he had praised the Anṣār too — so he added these verses in their honour. Redhouse did not translate these verses; the English is an original rendering for this project."
+          "note": "After reciting the ode, Kaʿb was told the Prophet ﷺ wished he had praised the Anṣār too — so he added these verses in their honour. Redhouse did not translate these verses; the English is an original rendering for this project.",
+          "audio": {
+            "file": "audio/banat_suad/banat_suad_ansar.mp3",
+            "title": "The Verses of the Anṣār",
+            "artist": "Narrated for Mantle Library",
+            "duration": 82.67,
+            "timestamps": [
+              {
+                "n": 1,
+                "start": 0.0,
+                "end": 6.24
+              },
+              {
+                "n": 2,
+                "start": 6.24,
+                "end": 12.43
+              },
+              {
+                "n": 3,
+                "start": 12.43,
+                "end": 18.58
+              },
+              {
+                "n": 4,
+                "start": 18.58,
+                "end": 24.64
+              },
+              {
+                "n": 5,
+                "start": 24.64,
+                "end": 30.96
+              },
+              {
+                "n": 6,
+                "start": 30.96,
+                "end": 36.79
+              },
+              {
+                "n": 7,
+                "start": 36.79,
+                "end": 42.82
+              },
+              {
+                "n": 8,
+                "start": 42.82,
+                "end": 49.45
+              },
+              {
+                "n": 9,
+                "start": 49.45,
+                "end": 55.67
+              },
+              {
+                "n": 10,
+                "start": 55.67,
+                "end": 62.39
+              },
+              {
+                "n": 11,
+                "start": 62.39,
+                "end": 69.38
+              },
+              {
+                "n": 12,
+                "start": 69.38,
+                "end": 75.66
+              },
+              {
+                "n": 13,
+                "start": 75.66,
+                "end": 82.67
+              }
+            ]
+          }
         }
       ],
       "audio": [],
