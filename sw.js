@@ -3,6 +3,12 @@
    will otherwise see stale files. */
 const CACHE_VERSION = 'mantle-v143';
 
+// Saved recordings live in their own cache, which updates never delete, so
+// bumping CACHE_VERSION no longer wipes audio people have saved for offline.
+// If a recording is replaced, give it a new file name (or ?v=) so saved copies
+// of the old one are not served. Bump this name only to clear everyone's audio.
+const AUDIO_CACHE = 'mantle-audio-v1';
+
 // App shell: everything needed to render the library fully offline.
 // Audio and album art are runtime-cached on first request so installs stay instant.
 const PRECACHE_URLS = [
@@ -53,18 +59,74 @@ self.addEventListener('install', function (event) {
   );
 });
 
+// Move any audio saved in an older app-shell cache into AUDIO_CACHE before
+// that cache is deleted (one-off for people updating from v143 or earlier).
+function rescueAudio(oldName) {
+  return caches.open(oldName).then(function (oldCache) {
+    return oldCache.keys().then(function (requests) {
+      var audioReqs = requests.filter(function (req) {
+        return new URL(req.url).pathname.indexOf('/audio/') !== -1;
+      });
+      if (!audioReqs.length) return undefined;
+      return caches.open(AUDIO_CACHE).then(function (audioCache) {
+        return Promise.all(audioReqs.map(function (req) {
+          return audioCache.match(req).then(function (have) {
+            if (have) return undefined;
+            return oldCache.match(req).then(function (res) {
+              // Only whole files are useful offline; skip partial (206) copies.
+              if (res && res.status === 200) return audioCache.put(req, res);
+              return undefined;
+            });
+          });
+        }));
+      });
+    });
+  }).catch(function () { return undefined; });
+}
+
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (names) {
         return Promise.all(names.map(function (name) {
-          if (name !== CACHE_VERSION) return caches.delete(name);
-          return undefined;
+          if (name === CACHE_VERSION || name === AUDIO_CACHE) return undefined;
+          return rescueAudio(name).then(function () { return caches.delete(name); });
         }));
       })
       .then(function () { return self.clients.claim(); })
   );
 });
+
+// Whole-file downloads already under way, so seeking while a recording is
+// still being saved doesn't start the same download again.
+var savingNow = {};
+
+// Serve a byte range from a saved whole file, so seeking works offline in
+// browsers (Safari in particular) that ask for audio in ranges.
+function rangeResponse(request, full) {
+  var range = request.headers.get('range');
+  if (!range) return Promise.resolve(full);
+  var m = /bytes=(\d*)-(\d*)/.exec(range);
+  if (!m) return Promise.resolve(full);
+  return full.arrayBuffer().then(function (buf) {
+    var size = buf.byteLength;
+    var start = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+    var end = (m[1] !== '' && m[2] !== '') ? Math.min(Number(m[2]), size - 1) : size - 1;
+    if (start >= size || start > end) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+    }
+    return new Response(buf.slice(start, end + 1), {
+      status: 206,
+      statusText: 'Partial Content',
+      headers: {
+        'Content-Type': full.headers.get('Content-Type') || 'audio/mpeg',
+        'Content-Range': 'bytes ' + start + '-' + end + '/' + size,
+        'Content-Length': String(end - start + 1),
+        'Accept-Ranges': 'bytes'
+      }
+    });
+  });
+}
 
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
@@ -78,22 +140,32 @@ self.addEventListener('fetch', function (event) {
   // so a one-off file doesn't take up space in the offline cache.
   if (url.pathname.indexOf('/downloads/') !== -1) return;
 
-  // Audio: cache-on-first-play (runtime caching). Serve from cache when
-  // present; otherwise fetch from network and store a copy for offline use.
+  // Audio: saved on first play. Serve the saved copy when there is one;
+  // otherwise play straight from the network and, in the background, save a
+  // whole copy (a ranged 206 reply can't be stored) for next time and offline.
   if (url.pathname.indexOf('/audio/') !== -1) {
+    var key = url.origin + url.pathname + url.search;
     event.respondWith(
-      caches.open(CACHE_VERSION).then(function (cache) {
-        return cache.match(event.request).then(function (cached) {
-          if (cached) return cached;
+      caches.open(AUDIO_CACHE).then(function (cache) {
+        return cache.match(key).then(function (cached) {
+          if (cached) return rangeResponse(event.request, cached);
           // 'no-store' skips the browser's HTTP cache, which would otherwise make
-          // a retry wait behind an earlier download that got stuck. The offline
-          // copy still goes into this service-worker cache below.
-          return fetch(event.request, { cache: 'no-store' }).then(function (response) {
-            if (response && response.ok) {
-              cache.put(event.request, response.clone());
+          // a retry wait behind an earlier download that got stuck.
+          var saving = Promise.resolve();
+          var network = fetch(event.request, { cache: 'no-store' }).then(function (response) {
+            if (response && response.status === 200) {
+              saving = cache.put(key, response.clone());   // copy before the player reads it
+            } else if (response && response.status === 206) {
+              // Ranged reply: fetch the whole file once and save that instead.
+              saving = savingNow[key] || (savingNow[key] = fetch(key, { cache: 'no-store' }).then(function (whole) {
+                if (whole && whole.status === 200) return cache.put(key, whole);
+                return undefined;
+              }).finally(function () { delete savingNow[key]; }));
             }
+            event.waitUntil(saving.catch(function () { return undefined; }));
             return response;
           });
+          return network;
         });
       })
     );
