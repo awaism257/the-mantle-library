@@ -650,7 +650,7 @@
 
   function buildArchiveCard(archiveWork) {
     var titleEn = (archiveWork && archiveWork.title_en) || 'Historic Gramophone Archive';
-    var gloss = 'Rare 78rpm shellac collection (1901–1921) · Harvard Loeb';
+    var gloss = 'Rare 78rpm shellac recordings (1901–1921)';
 
     return el('div', { class: 'archive-card' }, [
       el('a', {
@@ -748,7 +748,7 @@
         el('p', { class: 'work-author', text: 'Acoustic 78rpm Shellac Collection · 1901–1921' }),
         el('p', {
           class: 'work-description archive-page-intro',
-          text: 'A curated treasury of the earliest surviving acoustic recordings of Islamic devotional arts, captured on 78rpm shellac discs in Kazan, Cairo, Beirut, and Paris. Restored and transferred from original discs courtesy of the Harvard Loeb Music Library Arabic 78 Collection and Excavated Shellac (Jonathan Ward).'
+          text: archiveWork.description_en
         })
       ]);
       appEl.appendChild(header);
@@ -759,14 +759,19 @@
       var GENRES = [
         { key: 'all',     label: 'All Recordings' },
         { key: 'quran',   label: "Qur'an & Prayer Chant" },
-        { key: 'qasida',  label: 'Qasīdas & Madīḥ' },
-        { key: 'tawshih', label: 'Tawshīḥ & Sufi Inshād' }
+        { key: 'qasida',  label: 'Devotional Qaṣīdas' },
+        { key: 'tawshih', label: 'Sufi & Religious Chant' },
+        { key: 'song',    label: 'Love & Longing' }
       ];
 
       var genreHeadingLabels = {
         quran: "Qur'anic Recitation & Prayer Chant (1901–1921)",
-        qasida: "Classical Qasīdas & Madīḥ (1905–1920)",
-        tawshih: "Tawshīḥ & Sufi Inshād (1905–1912)"
+        qasida: "Devotional Qaṣīdas",
+        tawshih: "Sufi & Religious Chant (1907–1912)",
+        song: "Songs of Love and Longing (1905–1914)"
+      };
+      var genreIntros = {
+        song: "Sung by the great shaykhs and singers of the age. Sufi singers often used the language of human love for the love of God, so some of these can be heard both ways. Others are simply love songs."
       };
 
       // Filter bar
@@ -776,10 +781,11 @@
       var groupsContainer = el('div', { class: 'archive-groups-container' });
       var genreGroupEls = {};
 
-      ['quran', 'qasida', 'tawshih'].forEach(function (gKey) {
+      ['quran', 'qasida', 'tawshih', 'song'].forEach(function (gKey) {
         var list = el('ul', { class: 'tile-grid' });
         var grp = el('section', { class: 'genre-group', 'data-genre': gKey }, [
           el('h2', { class: 'genre-heading', text: genreHeadingLabels[gKey] }),
+          genreIntros[gKey] ? el('p', { class: 'genre-intro', text: genreIntros[gKey] }) : null,
           list
         ]);
         genreGroupEls[gKey] = { section: grp, list: list };
@@ -787,7 +793,7 @@
       });
 
       // Populate tiles into genre buckets
-      var counts = { all: archiveWork.audio.length, quran: 0, qasida: 0, tawshih: 0 };
+      var counts = { all: archiveWork.audio.length, quran: 0, qasida: 0, tawshih: 0, song: 0 };
       archiveWork.audio.forEach(function (rec) {
         var g = rec.genre || 'qasida';
         if (counts[g] != null) counts[g]++;
@@ -802,7 +808,7 @@
           b.classList.toggle('is-active', isAct);
           b.setAttribute('aria-pressed', String(isAct));
         });
-        ['quran', 'qasida', 'tawshih'].forEach(function (gKey) {
+        ['quran', 'qasida', 'tawshih', 'song'].forEach(function (gKey) {
           var sec = genreGroupEls[gKey].section;
           if (key === 'all' || key === gKey) {
             sec.removeAttribute('hidden');
@@ -833,7 +839,7 @@
       // Provenance note
       var provenance = el('div', { class: 'archive-provenance-note' }, [
         el('p', {
-          text: 'All recordings in this archive were published on commercial 78rpm shellac discs between 1901 and 1921 and reside in the public domain. Digital transfers are preserved for research, devotional contemplation, and educational preservation.'
+          text: 'Nearly all of these recordings date from between 1901 and 1921 and are in the public domain. Where a date is uncertain, the record says so. Tap a record to see where it came from.'
         })
       ]);
       appEl.appendChild(provenance);

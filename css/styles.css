@@ -3203,3 +3203,6 @@ body.is-home .resume-card .archive-card-link { padding: 0.45rem 0.9rem; }
 .verse-card.is-flash { box-shadow: 0 0 0 3px var(--gold); transition: box-shadow 0.4s; }
 .search-result, .search-result:hover, .search-result:focus-visible { text-decoration: none; }
 .bookmark-list .search-result-title { padding-right: 4.2rem; }
+
+/* Short introduction under an archive section heading */
+.genre-intro { margin: 0 0 1rem; line-height: 1.6; opacity: 0.85; }
