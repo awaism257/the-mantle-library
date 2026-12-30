@@ -3180,3 +3180,26 @@ body.is-home .resume-card .archive-card-link { padding: 0.45rem 0.9rem; }
 .offline-btn:disabled { cursor: default; opacity: 0.85; }
 .offline-status { font-size: 0.88rem; opacity: 0.8; }
 .offline-remove { font: inherit; font-size: 0.85rem; background: none; border: none; color: inherit; text-decoration: underline; opacity: 0.7; cursor: pointer; padding: 0.25rem; }
+
+/* Search and bookmarks */
+.search-box { position: relative; margin: 0.5rem 0 0.75rem; }
+.search-icon { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); width: 1.1rem; height: 1.1rem; opacity: 0.6; pointer-events: none; }
+.search-icon svg { width: 100%; height: 100%; }
+.search-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.05rem; padding: 0.7rem 1rem 0.7rem 2.5rem; border-radius: 999px; border: 1px solid var(--gold); background: var(--card); color: inherit; }
+.search-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.search-info { font-size: 0.88rem; opacity: 0.75; margin: 0 0 0.75rem; }
+.search-results { list-style: none; margin: 0 0 6rem; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.search-results li { position: relative; }
+.search-result { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: inherit; text-decoration: none; }
+.search-result:hover, .search-result:focus-visible { border-color: var(--gold); }
+.search-result-title { font-weight: 700; font-size: 0.95rem; }
+.search-result-sub { font-size: 0.85rem; opacity: 0.75; }
+.search-result-ar { font-family: var(--arabic-stack); font-size: 1.2rem; line-height: 1.9; text-align: right; }
+.search-result-text { font-size: 0.92rem; line-height: 1.5; opacity: 0.9; }
+.search-result mark { background: color-mix(in srgb, var(--gold) 45%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.bookmark-list li { padding-bottom: 0.2rem; }
+.bookmark-remove { position: absolute; top: 0.5rem; right: 0.6rem; }
+.verse-bookmark.is-on { color: var(--gold); }
+.verse-card.is-flash { box-shadow: 0 0 0 3px var(--gold); transition: box-shadow 0.4s; }
+.search-result, .search-result:hover, .search-result:focus-visible { text-decoration: none; }
+.bookmark-list .search-result-title { padding-right: 4.2rem; }

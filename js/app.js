@@ -270,6 +270,8 @@
         }),
         el('h1', { class: 'view-header-title', text: 'Mantle Library' }),
         el('div', { class: 'view-header-actions' }, [
+          el('a', { class: 'icon-btn', href: '#/search', 'aria-label': 'Search', title: 'Search', html: ICON_SEARCH }),
+          el('a', { class: 'icon-btn', href: '#/bookmarks', 'aria-label': 'Bookmarks', title: 'Bookmarks', html: ICON_BOOKMARK }),
           el('a', {
             class: 'icon-btn',
             href: 'support.html',
@@ -857,6 +859,9 @@
     }
   }
 
+  var ICON_BOOKMARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var ICON_BOOKMARK_ON = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
   var ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"/></svg>';
   var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
@@ -1893,6 +1898,26 @@
     return footer;
   }
 
+  /* ---------------------------------------------------------------- bookmarks */
+  var BOOKMARKS_KEY = 'mantle_bookmarks';
+  var readerCtx = null;   // { workId, sectionIndex } of the section being built
+
+  function readBookmarks() {
+    try {
+      var b = JSON.parse(window.localStorage.getItem(BOOKMARKS_KEY) || '[]');
+      return Array.isArray(b) ? b : [];
+    } catch (e) { return []; }
+  }
+  function writeBookmarks(list) {
+    try { window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function bookmarkIndex(list, workId, sectionIndex, n) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].work === workId && list[i].section === sectionIndex && list[i].n === n) return i;
+    }
+    return -1;
+  }
+
   function buildUnitNodes(section, audioData) {
     var nodes = [];
     var units = Array.isArray(section.units) ? section.units : [];
@@ -1954,6 +1979,28 @@
           }
         });
         actionButtons.push(playBtn);
+      }
+      if (readerCtx) {
+        var ctx = readerCtx;
+        var markBtn = el('button', { class: 'verse-bookmark icon-btn', type: 'button' });
+        var setMark = function (on) {
+          markBtn.innerHTML = on ? ICON_BOOKMARK_ON : ICON_BOOKMARK;
+          markBtn.classList.toggle('is-on', on);
+          markBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          markBtn.setAttribute('aria-label', (on ? 'Remove bookmark from ' : 'Bookmark ') + 'verse ' + num);
+          markBtn.title = on ? 'Remove bookmark' : 'Bookmark';
+        };
+        setMark(bookmarkIndex(readBookmarks(), ctx.workId, ctx.sectionIndex, num) !== -1);
+        markBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var list = readBookmarks();
+          var at = bookmarkIndex(list, ctx.workId, ctx.sectionIndex, num);
+          if (at === -1) list.unshift({ work: ctx.workId, section: ctx.sectionIndex, n: num, at: Date.now() });
+          else list.splice(at, 1);
+          writeBookmarks(list);
+          setMark(at === -1);
+        });
+        actionButtons.push(markBtn);
       }
       actionButtons.push(copyBtn);
       headKids.push(el('div', { class: 'verse-actions' }, actionButtons));
@@ -2288,10 +2335,171 @@
       }
       appEl.appendChild(el('header', { class: 'work-header' }, headerChildren));
       appEl.classList.add('reader-wrap');
+      readerCtx = { workId: work.id, sectionIndex: i };
       appEl.appendChild(el('div', { class: 'verse-stack' }, buildUnitNodes(section, section.audio)));
+      readerCtx = null;
 
       // Bottom Sticky Reader Footer Dock (Media & Section Navigation)
       appEl.appendChild(buildReaderFooterDock(section, i, sections.length, work));
+
+      // Opened from search or bookmarks (…/section/2?v=5): show that verse.
+      var vMatch = /[?&]v=(\d+)/.exec(String(sectionIndex));
+      if (vMatch) {
+        var target = document.getElementById('verse-' + vMatch[1]);
+        if (target) {
+          setTimeout(function () {
+            target.scrollIntoView({ block: 'center' });
+            target.classList.add('is-flash');
+            setTimeout(function () { target.classList.remove('is-flash'); }, 2200);
+          }, 60);
+        }
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ search */
+  // Folds text so a plain search matches it: case, Latin accents and ʿ ʾ,
+  // Arabic vowel marks and tatweel, and the common alef / yā' / tā' marbūṭa forms.
+  function foldText(t) {
+    if (!t) return '';
+    t = String(t).toLowerCase();
+    try { t = t.normalize('NFD'); } catch (e) {}
+    return t
+      .replace(/[\u0300-\u036f\u02bc\u02bf\u02be\u2018\u2019'ʿʾ]/g, '')
+      .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ');
+  }
+
+  var searchIndex = null;
+  function buildSearchIndex(works) {
+    var items = [];
+    works.forEach(function (w) {
+      var wt = splitTitleGloss(w.title_en).main;
+      items.push({ kind: 'work', title: wt, sub: w.title_ar || '', href: '#/work/' + encodeURIComponent(w.id),
+        text: foldText([w.title_en, w.title_ar, w.short_title_ar, w.author].join(' ')) });
+      (w.sections || []).forEach(function (sec, i) {
+        var base = '#/work/' + encodeURIComponent(w.id) + '/section/' + i;
+        items.push({ kind: 'section', title: sec.heading, sub: wt, href: base, text: foldText(sec.heading + ' ' + (sec.note || '')) });
+        (sec.units || []).forEach(function (u, k) {
+          var n = u.n != null ? u.n : k + 1;
+          items.push({ kind: 'verse', title: wt + ' · ' + splitTitleGloss(sec.heading).main, n: n,
+            href: base + '?v=' + n, ar: u.ar, en: u.en2 || u.en || '',
+            text: foldText([u.ar, u.en, u.en2].join(' ')) });
+        });
+        (sec.story || []).forEach(function (para) {
+          var txt = typeof para === 'string' ? para : (para && para.text) || '';
+          items.push({ kind: 'para', title: wt + ' · ' + sec.heading, href: base, en: txt, text: foldText(txt) });
+        });
+      });
+      (w.audio || []).forEach(function (a) {
+        items.push({ kind: 'recording', title: a.title, sub: (a.artist || '') + (a.date ? ' · ' + a.date : ''), href: '#/archive',
+          text: foldText([a.title, a.artist, a.date, a.label].join(' ')) });
+      });
+    });
+    return items;
+  }
+
+  // A short extract around the first match, with the match marked.
+  function snippetNodes(text, query) {
+    if (!text) return [];
+    var folded = foldText(text), q = foldText(query).split(' ')[0];
+    var at = q ? folded.indexOf(q) : -1;
+    var start = Math.max(0, at - 60);
+    var piece = text.length === folded.length && at !== -1 ? text.slice(start, start + 180) : text.slice(0, 180);
+    var out = [document.createTextNode((start > 0 ? '…' : '') )];
+    if (text.length === folded.length && at !== -1) {
+      var rel = at - start;
+      out.push(document.createTextNode(piece.slice(0, rel)));
+      out.push(el('mark', { text: piece.slice(rel, rel + q.length) }));
+      out.push(document.createTextNode(piece.slice(rel + q.length)));
+    } else {
+      out.push(document.createTextNode(piece));
+    }
+    if (start + 180 < text.length) out.push(document.createTextNode('…'));
+    return out;
+  }
+
+  function renderSearch(query) {
+    setNavCurrent('home');
+    document.title = 'Search — Mantle Library';
+    clearView();
+    appEl.appendChild(buildSubNavBar('#/', 'Back to Library', 'Search', true, true));
+    var input = el('input', { class: 'search-input', type: 'search', placeholder: 'Search Arabic or English…',
+      'aria-label': 'Search the library in Arabic or English', autocomplete: 'off', value: query || '' });
+    var info = el('p', { class: 'search-info', 'aria-live': 'polite' });
+    var results = el('ol', { class: 'search-results' });
+    appEl.appendChild(el('div', { class: 'search-box' }, [el('span', { class: 'search-icon', html: ICON_SEARCH }), input]));
+    appEl.appendChild(info);
+    appEl.appendChild(results);
+
+    loadWorks().then(function (works) {
+      if (!works) return;
+      if (!searchIndex) searchIndex = buildSearchIndex(works);
+      var timer = null;
+      function run() {
+        var q = input.value.trim();
+        try { history.replaceState(null, '', '#/search' + (q ? '?q=' + encodeURIComponent(q) : '')); } catch (e) {}
+        while (results.firstChild) results.removeChild(results.firstChild);
+        var words = foldText(q).split(' ').filter(function (x) { return x.length > 0; });
+        if (!words.length || foldText(q).length < 2) { info.textContent = 'Type at least two letters.'; return; }
+        var hits = searchIndex.filter(function (it) {
+          return words.every(function (w) { return it.text.indexOf(w) !== -1; });
+        });
+        info.textContent = hits.length ? (hits.length > 150 ? 'Showing the first 150 of ' + hits.length + ' results' : hits.length + (hits.length === 1 ? ' result' : ' results')) : 'Nothing found.';
+        hits.slice(0, 150).forEach(function (it) {
+          var kids = [el('span', { class: 'search-result-title', text: it.title + (it.n != null ? ' · ' + it.n : '') })];
+          if (it.sub) kids.push(el('span', { class: 'search-result-sub', text: it.sub }));
+          if (it.ar && /[\u0600-\u06ff]/.test(q)) kids.push(el('span', { class: 'search-result-ar', lang: 'ar', dir: 'rtl', text: it.ar.length > 140 ? it.ar.slice(0, 140) + '…' : it.ar }));
+          else if (it.en) kids.push(el('span', { class: 'search-result-text' }, snippetNodes(it.en, q)));
+          results.appendChild(el('li', {}, [el('a', { class: 'search-result', href: it.href }, kids)]));
+        });
+      }
+      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 180); });
+      run();
+      setTimeout(function () { try { input.focus(); } catch (e) {} }, 50);
+    });
+  }
+
+  function renderBookmarks() {
+    setNavCurrent('home');
+    document.title = 'Bookmarks — Mantle Library';
+    clearView();
+    appEl.appendChild(buildSubNavBar('#/', 'Back to Library', 'Bookmarks', true, true));
+    loadWorks().then(function (works) {
+      if (!works) return;
+      var list = readBookmarks();
+      if (!list.length) {
+        appEl.appendChild(el('p', { class: 'notice', text: 'No bookmarks yet. Tap the bookmark button on any verse or hadith to keep it here.' }));
+        return;
+      }
+      var ol = el('ol', { class: 'search-results bookmark-list' });
+      list.forEach(function (b) {
+        var w = findWork(works, b.work);
+        var sec = w && w.sections && w.sections[b.section];
+        if (!sec) return;
+        var unit = (sec.units || []).filter(function (u, k) { return (u.n != null ? u.n : k + 1) === b.n; })[0];
+        if (!unit) return;
+        var href = '#/work/' + encodeURIComponent(w.id) + '/section/' + b.section + '?v=' + b.n;
+        var removeBtn = el('button', { class: 'offline-remove bookmark-remove', type: 'button', text: 'Remove', 'aria-label': 'Remove this bookmark' });
+        var li = el('li', {}, [
+          el('a', { class: 'search-result', href: href }, [
+            el('span', { class: 'search-result-title', text: splitTitleGloss(w.title_en).main + ' · ' + splitTitleGloss(sec.heading).main + ' · ' + b.n }),
+            el('span', { class: 'search-result-ar', lang: 'ar', dir: 'rtl', text: unit.ar.length > 160 ? unit.ar.slice(0, 160) + '…' : unit.ar }),
+            (unit.en2 || unit.en) ? el('span', { class: 'search-result-text', text: (unit.en2 || unit.en).slice(0, 200) + ((unit.en2 || unit.en).length > 200 ? '…' : '') }) : null
+          ]),
+          removeBtn
+        ]);
+        removeBtn.addEventListener('click', function () {
+          var cur = readBookmarks();
+          var at = bookmarkIndex(cur, b.work, b.section, b.n);
+          if (at !== -1) { cur.splice(at, 1); writeBookmarks(cur); }
+          if (li.parentNode) li.parentNode.removeChild(li);
+          if (!readBookmarks().length) renderBookmarks();
+        });
+        ol.appendChild(li);
+      });
+      appEl.appendChild(ol);
     });
   }
 
@@ -2477,6 +2685,14 @@
       el('span', { class: 'nav-text', text: 'Historic Archive' })
     ]);
     nav.appendChild(archiveItem);
+    nav.appendChild(el('a', { class: 'nav-item', href: '#/search', 'data-nav': 'search' }, [
+      el('span', { class: 'nav-icon', html: ICON_SEARCH }),
+      el('span', { class: 'nav-text', text: 'Search' })
+    ]));
+    nav.appendChild(el('a', { class: 'nav-item', href: '#/bookmarks', 'data-nav': 'bookmarks' }, [
+      el('span', { class: 'nav-icon', html: ICON_BOOKMARK }),
+      el('span', { class: 'nav-text', text: 'Bookmarks' })
+    ]));
 
     // Section 2: Canonical Works
     nav.appendChild(el('div', { class: 'nav-section-label', text: 'Canonical Works' }));
@@ -2555,6 +2771,10 @@
       activeKey = 'work-' + decodeURIComponent(workId);
     } else if (path === '/settings') {
       activeKey = 'settings';
+    } else if (path.indexOf('/search') === 0) {
+      activeKey = 'search';
+    } else if (path === '/bookmarks') {
+      activeKey = 'bookmarks';
     }
 
     if (activeKey) {
@@ -2582,7 +2802,7 @@
     if (document.documentElement) document.documentElement.scrollTop = 0;
     if (document.body) document.body.scrollTop = 0;
 
-    var isHome = (path === '/' || path === '' || (path !== '/archive' && path !== '/recordings' && path !== '/historic-recordings' && path.indexOf('/work/') !== 0 && path !== '/settings'));
+    var isHome = (path === '/' || path === '' || (path !== '/archive' && path !== '/recordings' && path !== '/historic-recordings' && path.indexOf('/work/') !== 0 && path !== '/settings' && path.indexOf('/search') !== 0 && path !== '/bookmarks'));
     document.documentElement.classList.toggle('is-home', isHome);
     document.body.classList.toggle('is-home', isHome);
 
@@ -2602,6 +2822,11 @@
       }
     } else if (path === '/settings') {
       renderSettings();
+    } else if (path.indexOf('/search') === 0) {
+      var qm = /[?&]q=([^&]*)/.exec(path);
+      renderSearch(qm ? decodeURIComponent(qm[1]) : '');
+    } else if (path === '/bookmarks') {
+      renderBookmarks();
     } else {
       renderHome();
     }
