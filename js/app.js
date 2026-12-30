@@ -743,6 +743,8 @@
         })
       ]);
       appEl.appendChild(header);
+      var archiveOffline = buildOfflineControl(archiveWork);
+      if (archiveOffline) appEl.appendChild(archiveOffline);
 
       // Genre categories
       var GENRES = [
@@ -2105,6 +2107,9 @@
         return;
       }
 
+      var offline = buildOfflineControl(work);
+      if (offline) appEl.appendChild(offline);
+
       // Munajaat-style index: one card per section.
       var list = el('ul', { class: 'section-index' });
       sections.forEach(function (section, i) {
@@ -2123,6 +2128,105 @@
       });
       appEl.appendChild(list);
     });
+  }
+
+  /* ------------------------------------------------ save a work for offline */
+  // Must match AUDIO_CACHE in sw.js.
+  var AUDIO_CACHE_NAME = 'mantle-audio-v1';
+
+  function formatMB(bytes) {
+    var mb = bytes / 1e6;
+    return (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+  }
+
+  function workAudioFiles(work) {
+    var out = [];
+    (work.sections || []).forEach(function (s) {
+      if (s.audio && s.audio.file) out.push({ file: s.audio.file, bytes: s.audio.bytes || 0 });
+    });
+    (work.audio || []).forEach(function (a) {
+      if (a.file) out.push({ file: a.file, bytes: a.bytes || 0 });
+    });
+    return out;
+  }
+
+  // "Save for offline" button for a work's recordings, with its size, progress
+  // while saving, and a way to remove the saved copies again.
+  function buildOfflineControl(work) {
+    var files = workAudioFiles(work);
+    if (!files.length || !('caches' in window) || !navigator.serviceWorker) return null;
+    var total = files.reduce(function (n, f) { return n + f.bytes; }, 0);
+    var btn = el('button', { class: 'offline-btn', type: 'button' });
+    var removeBtn = el('button', { class: 'offline-remove', type: 'button', text: 'Remove' });
+    var status = el('span', { class: 'offline-status', 'aria-live': 'polite' });
+    var wrap = el('div', { class: 'offline-control' }, [btn, status, removeBtn]);
+    var busy = false;
+    function abs(f) { return new URL(f, window.location.href).href; }
+
+    function show(savedCount) {
+      var all = savedCount === files.length;
+      btn.disabled = all;
+      btn.textContent = all ? '✓ Saved for offline' : (savedCount ? 'Save the rest for offline' : 'Save for offline');
+      btn.setAttribute('aria-label', all ? 'All recordings saved for offline' : 'Save all ' + files.length + ' recordings for offline, ' + formatMB(total));
+      status.textContent = all ? formatMB(total) + ' on this device'
+        : (savedCount ? savedCount + ' of ' + files.length + ' saved · ' : '') + formatMB(total) + (files.length > 1 ? ' · ' + files.length + ' recordings' : '');
+      removeBtn.style.display = savedCount ? '' : 'none';
+    }
+    function countSaved() {
+      return caches.open(AUDIO_CACHE_NAME).then(function (c) {
+        return Promise.all(files.map(function (f) { return c.match(abs(f.file)); }));
+      }).then(function (hits) { return hits.filter(Boolean).length; }).catch(function () { return 0; });
+    }
+
+    btn.addEventListener('click', function () {
+      if (busy) return;
+      busy = true; btn.disabled = true;
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      caches.open(AUDIO_CACHE_NAME).then(function (c) {
+        var done = 0, failed = 0, next = 0;
+        function worker() {
+          if (next >= files.length) return Promise.resolve();
+          var f = files[next++];
+          return c.match(abs(f.file)).then(function (hit) {
+            if (hit) return undefined;
+            // An ordinary (non-ranged) request: the service worker saves the whole file.
+            return fetch(f.file).then(function (r) {
+              if (!r.ok) throw new Error(r.status);
+              return r.arrayBuffer();
+            }).then(function () {
+              return c.match(abs(f.file)).then(function (saved) {
+                // In case the service worker wasn't in control yet, save it here.
+                if (!saved) return fetch(f.file).then(function (r) { return r.ok ? c.put(abs(f.file), r) : undefined; });
+                return undefined;
+              });
+            });
+          }).catch(function () { failed++; }).then(function () {
+            done++;
+            btn.textContent = 'Saving… ' + done + ' of ' + files.length;
+            return worker();
+          });
+        }
+        btn.textContent = 'Saving… 0 of ' + files.length;
+        return Promise.all([worker(), worker()]).then(function () { return failed; });
+      }).then(function (failed) {
+        busy = false;
+        return countSaved().then(function (n) {
+          show(n);
+          if (failed) status.textContent = 'Some recordings could not be saved. Check your connection and try again.';
+        });
+      });
+    });
+
+    removeBtn.addEventListener('click', function () {
+      if (busy) return;
+      caches.open(AUDIO_CACHE_NAME).then(function (c) {
+        return Promise.all(files.map(function (f) { return c.delete(abs(f.file)); }));
+      }).then(function () { show(0); });
+    });
+
+    show(0);
+    countSaved().then(show);
+    return wrap;
   }
 
   /* ---------------------------------------------------------- section reader */

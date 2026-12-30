@@ -41,6 +41,13 @@ def fail(msg):
     errors.append(msg)
 
 
+def check_bytes(rec, rel, where):
+    """"bytes" (used for the Save for offline size) must match the real file."""
+    if "bytes" in rec and rec["bytes"] != os.path.getsize(os.path.join(ROOT, rel)):
+        fail('%s "bytes" is %s but the file is %s bytes; rerun the size update.'
+             % (where, rec["bytes"], os.path.getsize(os.path.join(ROOT, rel))))
+
+
 def check_section_audio(audio, s_where):
     """A section's own recording: the file exists and its timings make sense."""
     if audio is None:
@@ -54,6 +61,8 @@ def check_section_audio(audio, s_where):
         fail('%s is missing required field "file".' % a_where)
     elif not os.path.isfile(os.path.join(ROOT, rel)):
         fail('%s references missing file: "%s".' % (a_where, rel))
+    else:
+        check_bytes(audio, rel, a_where)
     prev_start = -1.0
     for t_idx, ts in enumerate(audio.get("timestamps") or []):
         t_where = "%s timestamps[%d]" % (a_where, t_idx)
@@ -162,6 +171,8 @@ def main():
                     path = os.path.join(ROOT, rel)
                     if not os.path.isfile(path):
                         fail('%s references missing file: "%s".' % (a_where, rel))
+                    else:
+                        check_bytes(rec, rel, a_where)
                 # 5. Referenced disc-label art image exists on disk
                 art = rec.get("art")
                 if isinstance(art, str) and art:

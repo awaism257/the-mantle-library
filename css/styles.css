@@ -3172,3 +3172,11 @@ html.light .book-para.is-active-verse .book-para-num {
 .resume-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
 .resume-what { width: 100%; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.is-home .resume-card .archive-card-link { padding: 0.45rem 0.9rem; }
+
+/* "Save for offline" control on a work's page */
+.offline-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 0.85rem; margin: 0 0 1rem; }
+.offline-btn { font: inherit; font-weight: 600; padding: 0.5rem 1rem; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: inherit; cursor: pointer; }
+.offline-btn:not(:disabled):hover { background: color-mix(in srgb, var(--gold) 15%, transparent); }
+.offline-btn:disabled { cursor: default; opacity: 0.85; }
+.offline-status { font-size: 0.88rem; opacity: 0.8; }
+.offline-remove { font: inherit; font-size: 0.85rem; background: none; border: none; color: inherit; text-decoration: underline; opacity: 0.7; cursor: pointer; padding: 0.25rem; }
