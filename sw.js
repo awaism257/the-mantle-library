@@ -93,6 +93,10 @@ self.addEventListener('activate', function (event) {
           return rescueAudio(name).then(function () { return caches.delete(name); });
         }));
       })
+      // A clean-up failure must never block activation: if activate throws, the
+      // new worker is discarded and people stay stuck on the old version
+      // (JustQuran hit exactly this in its v126).
+      .catch(function () { return undefined; })
       .then(function () { return self.clients.claim(); })
   );
 });
