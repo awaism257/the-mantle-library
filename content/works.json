@@ -10493,12 +10493,24 @@
           "art": "audio/art/art_Ilzam_Baba_Rabbek_Ahmed_al-Shaykh_Baidaphon.jpg",
           "title": "Qaṣīda: Ilzam Bāb Rabbak (Pt 1)",
           "artist": "Shaykh Aḥmad al-Shaykh ﵀",
-          "date": "c. 1910–1920",
+          "date": "Date uncertain, probably 1910s–20s",
           "label": "Baidaphon 135018",
-          "credit": "Historic recording courtesy of the Harvard Loeb Music Library, Arabic 78 Collection.",
+          "credit": "Baidaphon disc 135018 / 135019, transferred by a collector (kenascollins) for the Internet Archive.",
           "description": "Devotional qaṣīda ('Cling to the Door of Thy Lord') performed by Al-Shaykh Aḥmad al-Shaykh on the historic Baidaphon label.",
           "genre": "qasida",
           "bytes": 5714796
+        },
+        {
+          "file": "audio/Ilzam_Bab_Rabbak_Pt2_Ahmed_al-Shaykh_Baidaphon.mp3",
+          "art": "audio/art/art_Ilzam_Bab_Rabbak_Pt2_Ahmed_al-Shaykh_Baidaphon.jpg",
+          "title": "Qaṣīda: Ilzam Bāb Rabbak (Pt 2)",
+          "artist": "Shaykh Aḥmad al-Shaykh ﵀",
+          "date": "Date uncertain, probably 1910s–20s",
+          "label": "Baidaphon 135019",
+          "credit": "Baidaphon disc 135018 / 135019, transferred by a collector (kenascollins) for the Internet Archive.",
+          "description": "The second side of the record, completing the devotional qaṣīda ('Cling to the Door of Thy Lord') begun in Part 1 by Shaykh Aḥmad al-Shaykh.",
+          "genre": "qasida",
+          "bytes": 5566663
         },
         {
           "file": "audio/Qasida_Sahi_al-Jufun_Yusuf_al-Manyalawi_1909.mp3",
