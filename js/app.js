@@ -766,7 +766,7 @@
       var genreHeadingLabels = {
         quran: "Qur'anic Recitation & Prayer Chant (1901–1921)",
         qasida: "Classical Qasīdas & Madīḥ (1905–1920)",
-        tawshih: "Tawshīḥ & Sufi Inshād (1905–1911)"
+        tawshih: "Tawshīḥ & Sufi Inshād (1905–1912)"
       };
 
       // Filter bar

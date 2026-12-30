@@ -10465,16 +10465,28 @@
           "bytes": 2874957
         },
         {
-          "file": "audio/Adhan_Mohammed_Diouri_Azzouz_Fez_Pathe_10845.mp3",
-          "art": "audio/art/art_Adhan_Mohammed_Diouri_Azzouz_Fez_Pathe_10845.jpg",
-          "title": "Adhān (The Call to Prayer)",
+          "file": "audio/Adhan_al-Jalala_Diouri_Azzouz_Fez_Pathe_10845.mp3",
+          "art": "audio/art/art_Adhan_al-Jalala_Diouri_Azzouz_Fez_Pathe_10845.jpg",
+          "title": "Adhān (The Call to Prayer) & al-Jalāla",
           "artist": "Mohammed Diouri & Azzouz",
           "date": "Fez, Morocco · by 1912",
           "label": "Pathé 10845",
           "credit": "Pathé disc listed in the company's 1912 Moroccan catalogue. Public domain. Source gallica.bnf.fr / Bibliothèque nationale de France.",
-          "description": "The call to prayer, sung without instruments by two singers whom Pathé's catalogues associate with the city of Fez. It opens the second side of the disc; the chant that follows it on the record is not included here.",
+          "description": "The complete second side of the disc: the call to prayer, followed after a short pause by the chant the label calls al-Jalāla. Sung without instruments by two singers whom Pathé's catalogues associate with the city of Fez.",
           "genre": "quran",
-          "bytes": 1974141
+          "bytes": 4059829
+        },
+        {
+          "file": "audio/Sarraba_Samawiyya_Diouri_Azzouz_Fez_Pathe_10844.mp3",
+          "art": "audio/art/art_Sarraba_Samawiyya_Diouri_Azzouz_Fez_Pathe_10844.jpg",
+          "title": "Sarrāba Samāwiyya",
+          "artist": "Mohammed Diouri & Azzouz",
+          "date": "Fez, Morocco · by 1912",
+          "label": "Pathé 10844",
+          "credit": "Pathé disc listed in the company's 1912 Moroccan catalogue. Public domain. Source gallica.bnf.fr / Bibliothèque nationale de France.",
+          "description": "The complete first side of the disc whose second side carries the adhān. The French national library describes both sides as religious chants, sung without instruments as is customary in the Muslim tradition.",
+          "genre": "tawshih",
+          "bytes": 4388725
         },
         {
           "file": "audio/Ilzam_Baba_Rabbek_Ahmed_al-Shaykh_Baidaphon.mp3",
