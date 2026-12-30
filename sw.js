@@ -1,7 +1,7 @@
 /* Mantle Library — service worker (offline-first).
    ⚠ Bump CACHE_VERSION after ANY change to any file before deploying — users
    will otherwise see stale files. */
-const CACHE_VERSION = 'mantle-v148';
+const CACHE_VERSION = 'mantle-v149';
 
 // Saved recordings live in their own cache, which updates never delete, so
 // bumping CACHE_VERSION no longer wipes audio people have saved for offline.
