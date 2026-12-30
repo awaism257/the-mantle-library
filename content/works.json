@@ -10357,7 +10357,7 @@
           "label": "Archives de la Parole I.188",
           "art": "audio/art/art_Biaini_Alexis_Ben_Kori_1914_Sorbonne.jpg",
           "credit": "Historic recording courtesy of the Bibliothèque nationale de France (Gallica) — Archives de la Parole, Université de Paris. Public domain.",
-          "description": "An Arabic song on an Egyptian melody, sung by Alexis (ʿAbdullāh) Ben Kori, born in Tripoli (then Ottoman Syria), at the Sorbonne’s Archives de la Parole on 28 January 1914. The session sheet names the engineer Ravenet and the director Ferdinand Brunot.",
+          "description": "An Arabic song on an Egyptian melody, sung by Alexis (ʿAbdullāh) Ben Kori, born in Tripoli (then Ottoman Syria), at the Sorbonne’s Archives de la Parole on 28 January 1914. The session sheet names the engineer Ravenet and the director Ferdinand Brunot. The other side of the disc is his recitation of Sūrat al-Fātiḥa.",
           "genre": "song",
           "bytes": 1316323
         },
@@ -10369,7 +10369,7 @@
           "label": "Archives de la Parole I.189",
           "art": "audio/art/art_Surat_Al-Fatiha_Alexis_Ben_Kori_1914_Sorbonne.jpg",
           "credit": "Historic recording courtesy of the Bibliothèque nationale de France (Gallica) — Archives de la Parole, Université de Paris. Public domain.",
-          "description": "Sūrat al-Fātiḥa, the opening chapter of the Qur'an, recited in Paris in 1914 for the Archives de la Parole, continuing into the opening verses of Sūrat al-Baqarah (to 2:5).",
+          "description": "Sūrat al-Fātiḥa, the opening chapter of the Qur'an, recited in Paris in 1914 for the Archives de la Parole, continuing into the opening verses of Sūrat al-Baqarah (to 2:5). The other side of the disc is an Arabic song, Biaini.",
           "genre": "quran",
           "text": {
             "title": "Text and translation",
@@ -10484,7 +10484,7 @@
           "label": "Pathé 10844",
           "credit": "Pathé disc listed in the company's 1912 Moroccan catalogue. Public domain. Source gallica.bnf.fr / Bibliothèque nationale de France.",
           "description": "The complete first side of the disc whose second side carries the adhān. The French national library describes both sides as religious chants, sung without instruments as is customary in the Muslim tradition.",
-          "genre": "tawshih",
+          "genre": "quran",
           "bytes": 4388725
         },
         {

@@ -767,7 +767,7 @@
       var genreHeadingLabels = {
         quran: "Qur'anic Recitation & Prayer Chant (1901–1921)",
         qasida: "Devotional Qaṣīdas",
-        tawshih: "Sufi & Religious Chant (1907–1912)",
+        tawshih: "Sufi & Religious Chant (1907–1911)",
         song: "Songs of Love and Longing (1905–1914)"
       };
       var genreIntros = {
