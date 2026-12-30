@@ -24,9 +24,14 @@ WORKS_PATH = os.path.join(ROOT, "content", "works.json")
 WORK_FIELDS = [
     "id", "title_ar", "title_en",
     "author", "author_dates", "description_en",
-    "sections", "audio",
+    "sections",
 ]
+# Work-level "audio" (the historic 78s list) is optional; when present it
+# must be an array of full disc records.
 SECTION_FIELDS = ["heading", "units"]
+# Book-layout sections (the Sīrah audiobook) hold prose paragraphs in "story"
+# instead of verse "units".
+BOOK_SECTION_FIELDS = ["heading", "story"]
 AUDIO_FIELDS = ["file", "title", "artist", "date", "label", "credit"]
 
 errors = []
@@ -34,6 +39,33 @@ errors = []
 
 def fail(msg):
     errors.append(msg)
+
+
+def check_section_audio(audio, s_where):
+    """A section's own recording: the file exists and its timings make sense."""
+    if audio is None:
+        return
+    a_where = "%s audio" % s_where
+    if not isinstance(audio, dict):
+        fail("%s must be an object." % a_where)
+        return
+    rel = audio.get("file")
+    if not isinstance(rel, str) or not rel:
+        fail('%s is missing required field "file".' % a_where)
+    elif not os.path.isfile(os.path.join(ROOT, rel)):
+        fail('%s references missing file: "%s".' % (a_where, rel))
+    prev_start = -1.0
+    for t_idx, ts in enumerate(audio.get("timestamps") or []):
+        t_where = "%s timestamps[%d]" % (a_where, t_idx)
+        start, end = ts.get("start"), ts.get("end")
+        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
+            fail("%s needs numeric start and end." % t_where)
+            continue
+        if end <= start:
+            fail("%s ends (%s) before it starts (%s)." % (t_where, end, start))
+        if start < prev_start:
+            fail("%s starts before the previous mark." % t_where)
+        prev_start = start
 
 
 def main():
@@ -85,9 +117,15 @@ def main():
                 if not isinstance(section, dict):
                     fail("%s is not an object." % s_where)
                     continue
-                for field in SECTION_FIELDS:
+                is_book = section.get("layout") == "book"
+                for field in (BOOK_SECTION_FIELDS if is_book else SECTION_FIELDS):
                     if field not in section:
                         fail('%s is missing required field "%s".' % (s_where, field))
+                check_section_audio(section.get("audio"), s_where)
+                if is_book:
+                    if not isinstance(section.get("story", []), list):
+                        fail('%s field "story" must be an array.' % s_where)
+                    continue
                 units = section.get("units", [])
                 if not isinstance(units, list):
                     fail('%s field "units" must be an array.' % s_where)
