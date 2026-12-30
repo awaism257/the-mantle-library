@@ -543,6 +543,36 @@
     closeBtn.focus();
   }
 
+  var RESUME_KEY = 'mantle_resume';
+
+  function readResume() {
+    try {
+      var r = JSON.parse(window.localStorage.getItem(RESUME_KEY) || 'null');
+      if (r && r.work && typeof r.section === 'number') return r;
+    } catch (e) {}
+    return null;
+  }
+
+  function buildResumeCard(r) {
+    var href = '#/work/' + encodeURIComponent(r.work) + '/section/' + r.section;
+    var link = el('a', {
+      class: 'archive-card-link',
+      href: href,
+      'aria-label': 'Continue listening: ' + r.workTitle + ', ' + r.heading + ', from ' + formatTime(r.t)
+    }, [
+      el('span', { class: 'archive-card-icon', html: ICON_PLAY }),
+      el('span', { class: 'resume-text' }, [
+        el('span', { class: 'resume-label', text: 'Continue listening · ' + formatTime(r.t) }),
+        el('span', { class: 'resume-what', text: splitTitleGloss(r.workTitle).main + ' — ' + r.heading })
+      ]),
+      el('span', { class: 'archive-card-chevron', 'aria-hidden': 'true', text: '›' })
+    ]);
+    link.addEventListener('click', function () {
+      try { window.sessionStorage.setItem('mantle_resume_t', String(r.t || 0)); } catch (e) {}
+    });
+    return el('div', { class: 'archive-card featured-card resume-card' }, [link]);
+  }
+
   function renderHome() {
     setNavCurrent('home');
     document.title = 'Mantle Library';
@@ -550,6 +580,10 @@
 
     // In-column page header (logo + title + actions + subtitle + rule).
     appEl.appendChild(buildHomeHeader());
+
+    // "Continue listening" card, when something was left part-way through.
+    var resume = readResume();
+    if (resume) appEl.appendChild(buildResumeCard(resume));
 
     // Sīrah landscape card (the narrated audiobook) at the very top under header
     var featuredCardContainer = el('div', { id: 'featured-card-container' });
@@ -1719,6 +1753,30 @@
         }
       });
 
+      // Continue where you left off: remember the work, chapter and position
+      // while listening, so the home page can offer to pick up from there.
+      var lastSavedAt = 0;
+      function savePosition(force) {
+        var t = audio.currentTime || 0;
+        if (!force && (audio.paused || Date.now() - lastSavedAt < 4000)) return;
+        lastSavedAt = Date.now();
+        var nearEnd = audio.duration && t > audio.duration - 3;
+        try {
+          if (t < 3 && !force) return;
+          if (nearEnd && sectionIndex >= totalSections - 1) {
+            window.localStorage.removeItem(RESUME_KEY);   // finished the whole work
+            return;
+          }
+          window.localStorage.setItem(RESUME_KEY, JSON.stringify({
+            work: work.id, section: sectionIndex, file: audioData.file,
+            t: nearEnd ? 0 : Math.floor(t),
+            workTitle: work.title_en, heading: section.heading, at: Date.now()
+          }));
+        } catch (e) {}
+      }
+      onAudio('timeupdate', function () { savePosition(false); });
+      onAudio('pause', function () { if (audio.currentTime > 3) savePosition(true); });
+
       window.MantleReaderPlayer = {
         seekToVerse: function (verseNum) {
           var timestamps = audioData.timestamps || [];
@@ -1777,6 +1835,22 @@
           setTimeout(function () {
             playBtn.click();
           }, 150);
+        }
+      } catch (e) {}
+
+      // Opened from the home page's "Continue listening" card: jump back to
+      // the saved position and carry on playing.
+      try {
+        var resumeT = window.sessionStorage.getItem('mantle_resume_t');
+        if (resumeT !== null) {
+          window.sessionStorage.removeItem('mantle_resume_t');
+          var seekTo = parseFloat(resumeT) || 0;
+          var startResume = function () {
+            if (seekTo > 0) audio.currentTime = Math.max(0, seekTo - 2);
+            playAudio();
+          };
+          if (audio.readyState >= 1) startResume();
+          else audio.addEventListener('loadedmetadata', startResume, { once: true });
         }
       } catch (e) {}
 
