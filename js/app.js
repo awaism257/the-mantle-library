@@ -156,6 +156,8 @@
       currentReaderCleanup = null;
     }
     window.MantleReaderPlayer = null;
+    // Moving to the next chapter keeps the same audio, and the controls with it.
+    if (!handoffAudio) clearNativeMedia();
     if (typeof currentBookCleanup === 'function') {
       currentBookCleanup();
       currentBookCleanup = null;
@@ -406,6 +408,7 @@
     // Stop any playing audio before removing the sheet.
     var player = recOverlay.querySelector('audio');
     if (player) player.pause();
+    clearNativeMedia();
     if (recOverlay.parentNode) recOverlay.parentNode.removeChild(recOverlay);
     recOverlay = null;
     if (recOverlayReturnFocus && recOverlayReturnFocus.focus) {
@@ -471,7 +474,9 @@
         artBtn.classList.remove('is-paused');
         artBtn.classList.add('is-playing');
       }
+      nativeCall('onAudioState', true);
       updateMediaSession(player, {
+        nativeArt: rec.art || '',
         title: rec.title || 'Historic Recording',
         artist: (rec.artist || 'Acoustic 78rpm Collection') + (rec.year ? ' (' + rec.year + ')' : ''),
         album: rec.source || 'Historic Gramophone Archive (1901–1921)',
@@ -487,9 +492,11 @@
         artBtn.classList.remove('is-playing');
         artBtn.classList.add('is-paused');
       }
+      nativeCall('onAudioState', false);
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     });
     player.addEventListener('ended', function () {
+      nativeCall('onAudioState', false);
       if (artBtn) {
         artBtn.classList.remove('is-playing');
         artBtn.classList.remove('is-paused');
@@ -870,7 +877,82 @@
   var ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="9 18 15 12 9 6"/></svg>';
   var ICON_LOOP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
 
+  /* ---------- Android media controls (app version 1.0.7 and later) ----------
+     Android's WebView never shows the page's own media session, so the app draws
+     the notification and lock-screen player itself. The page reports what is
+     playing through AndroidBridge.onMediaUpdate, and the app calls
+     mantleMediaAction when a button is pressed. Older versions of the app have
+     no onMediaUpdate, and nativeCall skips it. */
+  var nativeMedia = null;   // { audio, meta } the controls belong to
+
+  function sendNativeMedia() {
+    if (!nativeMedia || !window.AndroidBridge) return;
+    var a = nativeMedia.audio, m = nativeMedia.meta;
+    var art = m.nativeArt ? new URL(m.nativeArt, window.location.href).href : '';
+    nativeCall('onMediaUpdate', JSON.stringify({
+      title: nativeMedia.title || m.title || 'Mantle Library',
+      artist: m.artist || '',
+      album: m.album || '',
+      art: art,
+      duration: isFinite(a.duration) && a.duration > 0 ? a.duration : 0,
+      position: a.currentTime || 0,
+      rate: a.playbackRate || 1,
+      playing: !a.paused && !a.ended,
+      buffering: !a.paused && !a.ended && a.readyState < 3,
+      hasPrev: !!m.onPrev,
+      hasNext: !!m.onNext
+    }));
+  }
+
+  function setNativeMedia(audio, meta) {
+    nativeMedia = { audio: audio, meta: meta, title: '' };
+    if (!window.AndroidBridge) return;
+    if (!audio.mantleNativeMedia) {
+      audio.mantleNativeMedia = true;
+      ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended', 'durationchange', 'ratechange'].forEach(function (type) {
+        audio.addEventListener(type, function () {
+          if (nativeMedia && nativeMedia.audio === audio) sendNativeMedia();
+        });
+      });
+    }
+    sendNativeMedia();
+  }
+
+  function setNativeMediaTitle(title) {
+    if (!nativeMedia || nativeMedia.title === title) return;
+    nativeMedia.title = title;
+    sendNativeMedia();
+  }
+
+  // The player was closed: take the controls away.
+  function clearNativeMedia() {
+    if (!nativeMedia) return;
+    nativeMedia = null;
+    nativeCall('onMediaUpdate', '');
+  }
+
+  // Called by the app: 'play', 'pause', 'prev', 'next' or 'seek' (value in seconds).
+  window.mantleMediaAction = function (action, value) {
+    if (!nativeMedia) return false;
+    var a = nativeMedia.audio, m = nativeMedia.meta;
+    if (action === 'play') {
+      if (m.onPlay) m.onPlay(); else a.play().catch(function () {});
+    } else if (action === 'pause') {
+      a.pause();
+    } else if (action === 'prev' && m.onPrev) {
+      m.onPrev();
+    } else if (action === 'next' && m.onNext) {
+      m.onNext();
+    } else if (action === 'seek' && isFinite(value)) {
+      a.currentTime = Math.max(0, Math.min(a.duration || value, value));
+    } else {
+      return false;
+    }
+    return true;
+  };
+
   function updateMediaSession(audio, meta) {
+    setNativeMedia(audio, meta);
     if (!('mediaSession' in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -1502,6 +1584,7 @@
 
       function initReaderMediaSession() {
         updateMediaSession(audio, {
+          onPlay: playAudio,
           title: section.heading,
           artist: work.author || 'Mantle Library',
           album: work.title_en || 'The Mantle Library',
@@ -1712,8 +1795,9 @@
           lastActiveNum = activeNum;
           updateVersePlayButtons();
 
+          var vTitle = activeNum ? ('Verse ' + activeNum + ' · ' + section.heading) : section.heading;
+          setNativeMediaTitle(vTitle);
           if ('mediaSession' in navigator && navigator.mediaSession.metadata) {
-            var vTitle = activeNum ? ('Verse ' + activeNum + ' · ' + section.heading) : section.heading;
             navigator.mediaSession.metadata.title = vTitle;
           }
         }
